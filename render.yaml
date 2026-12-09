@@ -1,37 +1,28 @@
-# One-click deploy on Render (https://render.com). The disk keeps the database between deploys.
+# Free deploy on Render (https://render.com) with a free Neon Postgres database.
+# Render's free plan has no disk, so the data lives in Neon. See README.md.
 services:
   - type: web
     name: kitchen-roster
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /healthz
-    disk:
-      name: roster-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: TZ
         value: Australia/Brisbane
-      - key: DB_PATH
-        value: /var/data/roster.db
       - key: SESSION_SECRET
         generateValue: true
       - key: KITCHEN_NAME
         value: Raymont Kitchen
+      - key: DATABASE_URL
+        sync: false
       - key: APP_URL
         sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        sync: false
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
+      - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM
         sync: false
