@@ -108,9 +108,24 @@ test('swap and drop requests', async () => {
   assert.equal(mine2.rosters[0].shifts.a1[3].s, '14:30');
 });
 
+test('split shifts', async () => {
+  const wk = '2026-12-21';
+  let r = await call('PUT', '/api/rosters/' + wk, { shifts: { a2: { 1: { k: 'shift', s: '10:00', e: '14:00', s2: '16:00', e2: '20:00' }, 2: { k: 'shift', s: '10:00', e: '14:00', s2: '16:00' } } } });
+  assert.deepEqual(r.body.shifts.a2[1], { k: 'shift', s: '10:00', e: '14:00', s2: '16:00', e2: '20:00' });
+  assert.deepEqual(r.body.shifts.a2[2], { k: 'shift', s: '10:00', e: '14:00' }, 'half a second shift is dropped');
+  r = await call('POST', `/api/rosters/${wk}/publish`, { send: false });
+  assert.match(r.body.text, /Jo: Tue 10am–2pm & 4pm–8pm, Wed 10am–2pm/);
+  assert.match(r.body.texts.find((t) => t.name === 'Jo').text, /Tue 10am–2pm & 4pm–8pm/);
+  // A split shift can be swapped like any other shift.
+  const joTok = joLink.split('/me/')[1];
+  r = await call('POST', `/api/my/${joTok}/requests`, { week: wk, day: 1, type: 'swap', otherId: 'a1' }, false);
+  r = await call('POST', `/api/requests/${r.body.request.id}/decide`, { approve: true });
+  assert.equal(r.body.roster.published.a1[1].s2, '16:00');
+});
+
 test('sign in again', async () => {
   await call('POST', '/api/logout'); cookie = '';
   assert.equal((await call('POST', '/api/login', { email: 'chef@example.com', password: 'nope-nope' })).status, 401);
   assert.equal((await call('POST', '/api/login', { email: 'CHEF@example.com', password: 'chefpassword' })).status, 200);
-  assert.equal((await call('GET', '/api/state')).body.rosters.length, 1);
+  assert.equal((await call('GET', '/api/state')).body.rosters.length, 2);
 });

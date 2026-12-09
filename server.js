@@ -64,7 +64,7 @@ async function createApp(db) {
       for (const [d, c] of Object.entries(row)) {
         if (!/^[0-6]$/.test(d) || !c || !['shift', 'off', 'leave'].includes(c.k)) continue;
         const x = { k: c.k };
-        if (c.k === 'shift') { if (!/^\d{2}:\d{2}$/.test(c.s) || !/^\d{2}:\d{2}$/.test(c.e)) continue; x.s = c.s; x.e = c.e; if (c.st) x.st = str(c.st, 40); }
+        if (c.k === 'shift') { if (!/^\d{2}:\d{2}$/.test(c.s) || !/^\d{2}:\d{2}$/.test(c.e)) continue; x.s = c.s; x.e = c.e; if (/^\d{2}:\d{2}$/.test(c.s2) && /^\d{2}:\d{2}$/.test(c.e2)) { x.s2 = c.s2; x.e2 = c.e2; } if (c.st) x.st = str(c.st, 40); }
         if (c.n) x.n = str(c.n, 120);
         r[d] = x;
       }
