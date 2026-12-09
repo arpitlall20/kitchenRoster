@@ -5,15 +5,17 @@
   "description": "Weekly staff roster app for Raymont Kitchen: build rosters, publish and email them to staff, browse past and future weeks.",
   "main": "server.js",
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js",
-    "dev": "node --watch --disable-warning=ExperimentalWarning server.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": ">=20.12"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "express": "^4.22.3",
-    "nodemailer": "^10.6.5"
+    "nodemailer": "^10.6.5",
+    "pg": "^8.23.1"
   }
 }

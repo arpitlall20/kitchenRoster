@@ -92,6 +92,28 @@ textarea{min-height:180px;font-size:14px}
 .who-line button{min-height:32px;padding:0 10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4);font-size:14px}
 .res{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--steel)}
 .res b{font-size:17px}
+.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:#fff;color:var(--red);font-size:13px;text-align:center;margin-left:4px}
+nav a.on .badge{background:var(--red);color:#fff}
+.cell.mine{outline:2px solid var(--red);outline-offset:-2px}
+.cell .pend{display:block;font-size:12px;color:var(--red);font-weight:600}
+.tx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.tx .grp{display:flex;gap:6px}
+.req{display:grid;gap:8px;padding:14px;border-radius:12px;background:var(--steel)}
+.req .acts{display:flex;gap:8px;flex-wrap:wrap}
+.req .when{font-size:13px;color:var(--mut)}
+.lnk{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.printhead{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body{background:#fff;color:#000;font-size:12px}
+  header,nav,.bar,.banner,.note,.toast,dialog,#v-all,#v-staff,#v-settings,#v-requests,#v-login{display:none!important}
+  main.band{padding:0}
+  .printhead{display:block;margin:0 0 8px}.printhead h1{font-size:24px;color:#000}
+  .scroll{overflow:visible}.grid{font-size:11px}.grid th.who{position:static}
+  .cell{border:0!important;background:none!important;min-height:0;padding:0;outline:0!important}
+  .cell .t{font-size:13px}.cell.e{display:none}
+  .grid th,.grid td{border:1px solid #999;padding:4px}
+}
 </style>
 </head><body>
 <header class="band top">
@@ -104,7 +126,7 @@ textarea{min-height:180px;font-size:14px}
       <button id="today">Today</button>
     </div>
   </div>
-  <nav id="nav" class="hide"><a href="#roster" data-v="roster">Roster</a><a href="#all" data-v="all">All rosters</a><a href="#staff" data-v="staff" class="mgr">Staff</a><a href="#settings" data-v="settings" class="mgr">Settings</a></nav>
+  <nav id="nav" class="hide"><a href="#roster" data-v="roster">Roster</a><a href="#all" data-v="all">All rosters</a><a href="#staff" data-v="staff" class="mgr">Staff</a><a href="#requests" data-v="requests" class="mgr">Requests<span class="badge hide" id="reqCount"></span></a><a href="#settings" data-v="settings" class="mgr">Settings</a><a href="#mine" data-v="mine" class="staffonly hide">My requests</a></nav>
   <div style="height:18px" id="navPad"></div>
 </header>
 <div class="banner hide" id="banner"></div>
@@ -123,9 +145,12 @@ textarea{min-height:180px;font-size:14px}
   <section id="v-roster" class="hide">
     <div class="bar">
       <div class="grp" style="align-items:center"><span class="chip" id="status">No roster yet</span><span class="note" id="sum"></span></div>
-      <div class="grp mgr"><button id="copyPrev">Copy last week</button><button id="clearWk" class="ghost">Clear week</button><button id="publish" class="pri">Publish &amp; send</button></div>
+      <div class="grp mgr"><button id="copyPrev">Copy last week</button><button id="clearWk" class="ghost">Clear week</button><button id="savePdf">Save PDF / print</button><button id="saveCsv">Download for Excel</button><button id="publish" class="pri">Publish &amp; send</button></div>
       <div class="grp viewer hide"><label style="min-width:200px">Show shifts for<select id="mine"><option value="">Everyone</option></select></label></div>
     </div>
+    <div class="printhead"><h1 class="cond" id="printTitle"></h1></div>
+    <p class="note staffonly hide" id="myHint" style="margin-top:0">Tap one of your shifts to ask to swap it or drop it. Your manager gets the request and you'll hear back by email.</p>
+    <div class="res mgr hide" id="reqBanner" style="margin-bottom:12px"></div>
     <div id="gridWrap" class="scroll"></div>
     <p class="note mgr">Tap a day to add or change a shift. Hours are rostered hours before breaks.</p>
   </section>
@@ -139,7 +164,17 @@ textarea{min-height:180px;font-size:14px}
       <div style="display:flex;gap:8px"><button class="pri" id="sSave">Add staff member</button><button type="button" id="sCancel" class="hide">Cancel</button></div>
     </form>
     <h2 class="cond">Team</h2>
-    <table class="staff stack"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Mobile</th><th>Status</th><th></th></tr></thead><tbody id="sBody"></tbody></table>
+    <table class="staff stack"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Mobile</th><th>Status</th><th>Personal link</th><th></th></tr></thead><tbody id="sBody"></tbody></table>
+  </section>
+  <section id="v-requests" class="hide">
+    <h2 class="cond" style="margin-top:0">Waiting for you</h2>
+    <div class="list" id="reqPending"></div>
+    <h2 class="cond">Answered</h2>
+    <div class="list" id="reqDone"></div>
+  </section>
+  <section id="v-mine" class="hide">
+    <h2 class="cond" style="margin-top:0">My requests</h2>
+    <div class="list" id="myReqs"></div>
   </section>
   <section id="v-settings" class="hide">
     <h2 class="cond" style="margin-top:0">Staff roster link</h2>
@@ -187,12 +222,31 @@ textarea{min-height:180px;font-size:14px}
   </div>
   <div class="db hide" id="sendDone">
     <div class="res" id="sendRes"></div>
+    <h3 class="cond" style="font-size:22px;margin:4px 0 0">Text message</h3>
+    <p class="note" style="margin:0">Free: these open your phone's Messages or WhatsApp with each person's shifts and personal link filled in. Tap send in each one.</p>
+    <a class="btn pri" id="smsAll" href="#" style="justify-content:center">Text everyone (group SMS)</a>
+    <div id="txList"></div>
+    <h3 class="cond" style="font-size:22px;margin:4px 0 0">Email</h3>
     <a class="btn" id="mailAll" href="#" style="justify-content:center">Open in my email app instead</a>
     <label>Message (paste into SMS or a WhatsApp group)<textarea id="sendMsg" readonly></textarea></label>
     <button type="button" id="copyMsg">Copy message</button>
   </div>
   <div class="df"><button type="button" id="sendClose">Close</button></div>
 </div></dialog>
+<dialog id="dReq"><form method="dialog" id="fReq">
+  <div class="dh"><h2>Change this shift</h2><p id="rqWhat"></p></div>
+  <div class="db">
+    <div class="seg" id="rqType"><button type="button" data-t="swap" class="on">Swap with someone</button><button type="button" data-t="drop">I can't work it</button></div>
+    <div id="rqSwap" style="display:grid;gap:14px">
+      <label>Who<select id="rqWho"></select></label>
+      <label>Take their shift on<select id="rqDay"></select></label>
+      <p class="note" style="margin:0" id="rqTheirs"></p>
+    </div>
+    <label>Note for your manager<input id="rqNote" placeholder="optional, e.g. they've agreed"></label>
+    <p class="err" id="rqErr"></p>
+  </div>
+  <div class="df"><button type="button" id="rqCancel">Cancel</button><button type="submit" class="pri">Send request</button></div>
+</form></dialog>
 <div class="toast hide" id="toast" role="status"></div>
 <script>
 {
@@ -212,8 +266,9 @@ const fh=h=>(Math.round(h*100)/100)+'h';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 const viewToken=(location.pathname.match(/^\/view\/([^/]+)/)||[])[1];
-let canEdit=!viewToken,me=null,mailOn=false,linkUrl='';
-let staff={},rosters={};
+const myToken=(location.pathname.match(/^\/me\/([^/]+)/)||[])[1];
+let canEdit=!viewToken&&!myToken,me=null,myId=null,mailOn=false,linkUrl='';
+let staff={},rosters={},requests=[];
 let view='roster',wk=key(monday(new Date())),edit=null;
 const TODAY=key(new Date());
 
@@ -221,14 +276,14 @@ const TODAY=key(new Date());
 async function api(method,url,body){
   const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
   let j={};try{j=await r.json()}catch(e){}
-  if(r.status===401&&!viewToken&&url!=='/api/login'){me=null;showLogin(false)}
+  if(r.status===401&&canEdit&&url!=='/api/login'){me=null;showLogin(false)}
   if(!r.ok)throw new Error(j.error||'Something went wrong ('+r.status+')');
   return j;
 }
 const fail=e=>toast(e.message||'Could not save, check your connection');
 const q={};
 function queue(k,fn){q[k]=(q[k]||Promise.resolve()).then(fn).catch(fail);return q[k]}
-const saveStaff=s=>{staff[s.id]=s;queue('s'+s.id,()=>api('PUT','/api/staff/'+encodeURIComponent(s.id),s))};
+const saveStaff=s=>{staff[s.id]=s;queue('s'+s.id,()=>api('PUT','/api/staff/'+encodeURIComponent(s.id),s).then(x=>{staff[x.id]=x;render()}))};
 const saveRoster=k=>{const r=rosters[k];if(r.status!=='draft')r.status='changed';
   queue('r'+k,()=>api('PUT','/api/rosters/'+k,{shifts:r.shifts}).then(x=>{if(rosters[k]){rosters[k].status=x.status;rosters[k].publishedAt=x.publishedAt}render()}))};
 
@@ -247,9 +302,12 @@ function totals(r){let h=0,n=0;const per={};for(const[i,row]of Object.entries(r?
 const hasShifts=r=>r&&Object.values(r.shifts||{}).some(x=>Object.keys(x||{}).length);
 
 /* ---------- render ---------- */
-const VIEWS=['roster','all','staff','settings'];
+const VIEWS=['roster','all','staff','requests','settings','mine'];
+const pendingReqs=()=>requests.filter(q=>q.status==='pending');
 function render(){
-  const signedIn=!!me||!!viewToken;
+  const signedIn=!!me||!canEdit;
+  document.querySelectorAll('.staffonly').forEach(e=>e.classList.toggle('hide',!myToken));
+  const pc=pendingReqs().length;$('reqCount').textContent=pc;$('reqCount').classList.toggle('hide',!pc);
   $('v-login').classList.toggle('hide',signedIn);
   $('nav').classList.toggle('hide',!signedIn);$('navPad').classList.toggle('hide',signedIn);
   document.querySelectorAll('.mgr').forEach(e=>e.classList.toggle('hide',!canEdit));
@@ -259,13 +317,17 @@ function render(){
   $('wk').classList.toggle('hide',!signedIn||view!=='roster');
   if(!signedIn)return;
   $('wlbl').textContent=rel(wk)||weekLabel(wk);$('wlbl').title=weekLabel(wk);
-  if(view==='roster')renderGrid();if(view==='all')renderAll();if(view==='staff')renderStaff();if(view==='settings')renderSettings();
+  if(view==='roster')renderGrid();if(view==='all')renderAll();if(view==='staff')renderStaff();if(view==='settings')renderSettings();if(view==='requests')renderRequests();if(view==='mine')renderMine();
 }
 function statusChip(r){if(!r)return['No roster yet',''];if(!canEdit)return['Published','pub'];
   if(r.status==='published')return['Published '+fmtD(new Date(r.publishedAt),{day:'numeric',month:'short'}),'pub'];if(r.status==='changed')return['Changed since sent','chg'];return['Draft','']}
 function renderGrid(){
   const r=visibleWeek(wk);const [st,cl]=statusChip(r);
   $('status').textContent=st;$('status').className='chip '+cl;
+  $('printTitle').textContent=$('kitchen').textContent+' roster: '+fmtD(parse(wk),{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' to '+fmtD(parse(addDays(wk,6)),{weekday:'long',day:'numeric',month:'long'});
+  const wkPend=pendingReqs().filter(q=>q.week===wk);
+  $('reqBanner').classList.toggle('hide',!canEdit||!wkPend.length);
+  $('reqBanner').innerHTML=wkPend.length?`<span><b>${wkPend.length} shift request${wkPend.length>1?'s':''} waiting for this week.</b> <a href="#requests">Review</a></span>`:'';
   const tot=totals(r);$('sum').textContent=(rel(wk)?weekLabel(wk)+' · ':'')+(r?tot.n+' shifts · '+fh(tot.h):'');
   if(!canEdit&&!r){$('gridWrap').innerHTML='<div class="empty">This week\'s roster hasn\'t been published yet.</div>';return}
   if(!team().length&&canEdit){$('gridWrap').innerHTML='<div class="empty">Add your team first.<br><br><a class="btn pri" href="#staff">Add staff</a></div>';return}
@@ -273,8 +335,10 @@ function renderGrid(){
   const people=rosterStaff(r).filter(s=>!mine||s.id===mine);
   const head='<thead><tr><th class="who">Staff</th>'+DAYS.map((d,i)=>{const k=addDays(wk,i);return`<th class="${k===TODAY?'today':''}">${d} ${parse(k).getDate()}</th>`}).join('')+'<th class="num">Hours</th></tr></thead>';
   const body=people.map(s=>{const row=r?.shifts?.[s.id]||{};return`<tr><th class="who"><b>${esc(s.name)}</b><small>${esc(s.role||'')}</small></th>`+DAYS.map((d,i)=>{const c=row[i];const cls=!c?'e':c.k==='shift'?'s':c.k==='leave'?'l':'o';
-    const inner=!c?(canEdit?'+':''):`<span class="t">${esc(cellText(c))}</span>${c.st?`<span class="st">${esc(c.st)}</span>`:''}${c.n?`<span class="st">${esc(c.n)}</span>`:''}`;
-    return`<td class="c">${canEdit?`<button class="cell ${cls}" data-s="${esc(s.id)}" data-d="${i}" aria-label="${esc(s.name)} ${d}">${inner}</button>`:`<div class="cell ${cls}">${inner}</div>`}</td>`}).join('')+`<td class="num">${fh(tot.per[s.id]||0)}</td></tr>`}).join('');
+    const pq=requests.find(q=>q.status==='pending'&&q.week===wk&&q.staffId===s.id&&q.day===i);
+    const inner=(!c?(canEdit?'+':''):`<span class="t">${esc(cellText(c))}</span>${c.st?`<span class="st">${esc(c.st)}</span>`:''}${c.n?`<span class="st">${esc(c.n)}</span>`:''}`)+(pq?`<span class="pend">${pq.type==='swap'?'Swap':'Drop'} requested</span>`:'');
+    const own=myToken&&s.id===myId&&c&&c.k==='shift';
+    return`<td class="c">${canEdit?`<button class="cell ${cls}" data-s="${esc(s.id)}" data-d="${i}" aria-label="${esc(s.name)} ${d}">${inner}</button>`:own?`<button class="cell ${cls} mine" data-my="${i}" aria-label="Change my ${d} shift">${inner}</button>`:`<div class="cell ${cls}${myToken&&s.id===myId&&c?' mine':''}">${inner}</div>`}</td>`}).join('')+`<td class="num">${fh(tot.per[s.id]||0)}</td></tr>`}).join('');
   const foot='<tfoot><tr><td class="who">On shift</td>'+DAYS.map((d,i)=>{let n=0;for(const s of people){const c=r?.shifts?.[s.id]?.[i];if(c&&c.k==='shift')n++}return`<td>${n}</td>`}).join('')+`<td class="num">${fh(people.reduce((a,s)=>a+(tot.per[s.id]||0),0))}</td></tr></tfoot>`;
   $('gridWrap').innerHTML=`<table class="grid">${head}<tbody>${body}</tbody>${foot}</table>`;
 }
@@ -288,7 +352,7 @@ function renderAll(){
 }
 function renderStaff(){
   const all=Object.values(staff).sort((a,b)=>(!!a.archived-!!b.archived)||sortS(a,b));
-  $('sBody').innerHTML=all.length?all.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.role||'')}</td><td>${esc(s.email||'')}</td><td>${esc(s.phone||'')}</td><td>${s.archived?'<span class="chip">Not rostered</span>':'<span class="chip pub">Active</span>'}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button data-ed="${esc(s.id)}">Edit</button><button data-ar="${esc(s.id)}" class="ghost">${s.archived?'Restore':'Remove from roster'}</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="note">No staff yet. Add your first team member above.</td></tr>';
+  $('sBody').innerHTML=all.length?all.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.role||'')}</td><td>${esc(s.email||'')}</td><td>${esc(s.phone||'')}</td><td>${s.archived?'<span class="chip">Not rostered</span>':'<span class="chip pub">Active</span>'}</td><td>${s.link?`<button data-cl="${esc(s.id)}" class="ghost">Copy link</button>`:''}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button data-ed="${esc(s.id)}">Edit</button><button data-ar="${esc(s.id)}" class="ghost">${s.archived?'Restore':'Remove from roster'}</button></div></td></tr>`).join(''):'<tr><td colspan="7" class="note">No staff yet. Add your first team member above.</td></tr>';
 }
 async function renderSettings(){
   $('link').value=linkUrl;
@@ -346,9 +410,19 @@ async function doPublish(send){
     $('mailAll').href='mailto:?bcc='+encodeURIComponent(res.emails.join(','))+'&subject='+encodeURIComponent('Kitchen roster: '+weekLabel(wk))+'&body='+encodeURIComponent(res.text);
     $('mailAll').textContent=res.sent.length?'Open in my email app as well':'Email everyone from my email app';
     $('mailAll').classList.toggle('pri',!res.sent.length);
+    const withPhone=res.texts.filter(t=>t.phone);
+    $('smsAll').href=smsHref(withPhone.map(t=>t.phone),res.text);$('smsAll').classList.toggle('hide',withPhone.length<2);
+    $('txList').innerHTML=res.texts.map(t=>`<div class="tx"><span><b>${esc(t.name)}</b> <span class="note">${esc(t.phone||'no mobile saved')}</span></span>${t.phone?`<span class="grp"><a class="btn" href="${esc(smsHref([t.phone],t.text))}">SMS</a><a class="btn" href="${esc(waHref(t.phone,t.text))}" target="_blank" rel="noopener">WhatsApp</a></span>`:`<button type="button" data-ct="${esc(t.id)}">Copy text</button>`}</div>`).join('');
+    lastTexts=res.texts;
     $('sendAsk').classList.add('hide');$('sendDone').classList.remove('hide');render();
   }catch(e){fail(e);$('sendGo').disabled=false;$('sendGo').textContent='Try again'}
 }
+let lastTexts=[];
+const isIOS=/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
+const digits=p=>String(p||'').replace(/[^\d+]/g,'');
+function smsHref(phones,body){const to=phones.map(digits).join(',');return isIOS?(phones.length>1?'sms:/open?addresses='+to+'&body=':'sms:'+to+'&body=')+encodeURIComponent(body):'sms:'+to+'?body='+encodeURIComponent(body)}
+function waHref(phone,body){let n=digits(phone).replace(/^\+/,'');if(n.startsWith('0'))n='61'+n.slice(1);return'https://wa.me/'+n+'?text='+encodeURIComponent(body)}
+$('txList').onclick=e=>{const b=e.target.closest('[data-ct]');if(b)copy(lastTexts.find(t=>t.id===b.dataset.ct).text,'Text copied')};
 $('sendGo').onclick=()=>doPublish(true);
 $('pubOnly').onclick=()=>doPublish(false);
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('Select the text and copy it')}}
@@ -361,7 +435,15 @@ $('copyPrev').onclick=()=>{const p=rosters[addDays(wk,-7)];if(!p){toast('No rost
   const go=()=>{const r=ensure(wk);r.shifts={};for(const s of team()){if(p.shifts?.[s.id])r.shifts[s.id]=JSON.parse(JSON.stringify(p.shifts[s.id]))}$('copyPrev').textContent='Copy last week';saveRoster(wk);render();toast('Copied last week')};
   if(hasShifts(rosters[wk]))confirmTap($('copyPrev'),'Tap again to replace',go);else go()};
 $('clearWk').onclick=()=>{if(!rosters[wk])return;confirmTap($('clearWk'),'Tap again to clear',()=>{$('clearWk').textContent='Clear week';delete rosters[wk];queue('r'+wk,()=>api('DELETE','/api/rosters/'+wk));render();toast('Week cleared')})};
-$('gridWrap').onclick=e=>{const b=e.target.closest('button.cell');if(b&&canEdit)openShift(b.dataset.s,b.dataset.d)};
+$('gridWrap').onclick=e=>{const b=e.target.closest('button.cell');if(!b)return;if(canEdit)openShift(b.dataset.s,b.dataset.d);else if(b.dataset.my)openReq(+b.dataset.my)};
+$('savePdf').onclick=()=>{if(!hasShifts(rosters[wk])){toast('Nothing to save for this week yet');return}window.print()};
+$('saveCsv').onclick=()=>{const r=rosters[wk];if(!hasShifts(r)){toast('Nothing to save for this week yet');return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Staff','Role',...DAYS.map((d,i)=>d+' '+fmtD(parse(addDays(wk,i)),{day:'numeric',month:'short'})),'Hours']];
+  const tot=totals(r);
+  for(const s of rosterStaff(r)){const row=r.shifts[s.id]||{};rows.push([s.name,s.role||'',...DAYS.map((d,i)=>{const c=row[i];return c?cellText(c)+(c.st?' ('+c.st+')':''):''}),(Math.round((tot.per[s.id]||0)*100)/100)])}
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='roster-'+wk+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('allList').onclick=e=>{const b=e.target.closest('[data-wk]');if(b){wk=b.dataset.wk;location.hash='roster'}};
 $('prev').onclick=()=>{wk=addDays(wk,-7);render()};$('next').onclick=()=>{wk=addDays(wk,7);render()};$('today').onclick=()=>{wk=key(monday(new Date()));render()};
 $('mine').onchange=()=>{try{localStorage.setItem('kr-me',$('mine').value)}catch(e){}render()};
@@ -376,7 +458,8 @@ $('sForm').onsubmit=e=>{e.preventDefault();const name=$('sName').value.trim();if
 $('sCancel').onclick=resetForm;
 $('sBody').onclick=e=>{const ed=e.target.closest('[data-ed]'),ar=e.target.closest('[data-ar]');
   if(ed){const s=staff[ed.dataset.ed];sEdit=s.id;$('sName').value=s.name;$('sRole').value=s.role||'';$('sEmail').value=s.email||'';$('sPhone').value=s.phone||'';$('sSave').textContent='Save changes';$('sCancel').classList.remove('hide');$('sName').focus()}
-  if(ar){saveStaff({...staff[ar.dataset.ar],archived:!staff[ar.dataset.ar].archived});render()}};
+  if(ar){saveStaff({...staff[ar.dataset.ar],archived:!staff[ar.dataset.ar].archived});render()}
+  const cl=e.target.closest('[data-cl]');if(cl)copy(staff[cl.dataset.cl].link,'Personal link for '+staff[cl.dataset.cl].name+' copied')};
 
 /* ---------- settings ---------- */
 $('copyLink').onclick=()=>copy(linkUrl,'Link copied');
@@ -385,6 +468,52 @@ $('uForm').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/user
 $('uList').onclick=e=>{const b=e.target.closest('[data-du]');if(b)confirmTap(b,'Tap again to remove',async()=>{try{await api('DELETE','/api/users/'+b.dataset.du);render()}catch(x){fail(x)}})};
 $('pForm').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/password',{password:$('pPw').value});$('pForm').reset();toast('Password changed')}catch(x){fail(x)}};
 $('logout').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});me=null;staff={};rosters={};showLogin(false)};
+
+/* ---------- shift requests ---------- */
+const when=t=>new Date(t).toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function shiftAt(week,sid,day){const r=rosters[week];return r?.shifts?.[sid]?.[day]||r?.published?.[sid]?.[day]}
+function reqText(q){const nm=id=>staff[id]?.name||'Someone';const dl=d=>fmtD(parse(addDays(q.week,d)),{weekday:'short',day:'numeric',month:'short'});
+  const c=shiftAt(q.week,q.staffId,q.day);const mine=dl(q.day)+(c&&q.status==='pending'?' ('+cellText(c)+')':'');
+  if(q.type==='drop')return`${nm(q.staffId)} can't work ${mine} and asks to drop it.`;
+  const od=q.otherDay??q.day,t=shiftAt(q.week,q.otherId,od);
+  return`${nm(q.staffId)} wants ${nm(q.otherId)} to take ${mine}`+(t&&t.k==='shift'&&q.status==='pending'?`, and takes ${nm(q.otherId)}'s ${dl(od)} (${cellText(t)}) in return.`:od!==q.day?`, in exchange for ${dl(od)}.`:'.')}
+const stLabel={pending:['Waiting',''],approved:['Approved','pub'],declined:['Declined','chg'],cancelled:['Cancelled','']};
+function reqCard(q,acts){const[l,c]=stLabel[q.status]||[q.status,''];
+  return`<div class="req"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(reqText(q))}</b><span class="chip ${c}">${l}</span></div>`+
+  `<span class="when">Week of ${esc(weekLabel(q.week))} · asked ${esc(when(q.createdAt))}${q.decidedAt?' · answered '+esc(when(q.decidedAt)):''}</span>`+
+  (q.note?`<span>Note: “${esc(q.note)}”</span>`:'')+(q.reply?`<span>Reply: “${esc(q.reply)}”</span>`:'')+(acts||'')+'</div>'}
+function renderRequests(){
+  const p=pendingReqs(),d=requests.filter(q=>q.status!=='pending');
+  $('reqPending').innerHTML=p.length?p.map(q=>reqCard(q,`<label>Reply (optional)<input data-rp="${q.id}" placeholder="e.g. All good"></label><div class="acts"><button class="pri" data-ok="${q.id}">Approve and update roster</button><button data-no="${q.id}">Decline</button><a class="btn ghost" href="#roster" data-go="${esc(q.week)}">View week</a></div>`)).join(''):'<div class="empty">No requests waiting.</div>';
+  $('reqDone').innerHTML=d.length?d.map(q=>reqCard(q)).join(''):'<p class="note">Nothing yet.</p>';
+}
+async function decide(id,approve){const inp=document.querySelector(`[data-rp="${id}"]`);
+  try{const r=await api('POST','/api/requests/'+id+'/decide',{approve,reply:inp?inp.value:''});
+    requests=requests.map(q=>q.id===r.request.id?r.request:q);if(r.roster)rosters[r.roster.week]=r.roster;
+    toast((approve?'Approved. Roster updated':'Declined')+(r.notified.length?'. Emailed '+r.notified.join(' and '):''));render()}catch(e){fail(e)}}
+$('v-requests').onclick=e=>{const ok=e.target.closest('[data-ok]'),no=e.target.closest('[data-no]'),go=e.target.closest('[data-go]');
+  if(ok)decide(+ok.dataset.ok,true);if(no)decide(+no.dataset.no,false);if(go)wk=go.dataset.go};
+function renderMine(){
+  $('myReqs').innerHTML=requests.length?requests.map(q=>reqCard(q,q.status==='pending'&&q.staffId===myId?`<div class="acts"><button data-cx="${q.id}">Cancel request</button></div>`:'')).join(''):'<div class="empty">You haven\'t asked for any changes. Tap one of your shifts on the roster to ask.</div>';
+}
+$('myReqs').onclick=async e=>{const b=e.target.closest('[data-cx]');if(!b)return;try{await api('POST',`/api/my/${myToken}/requests/${b.dataset.cx}/cancel`);await loadMine();toast('Request cancelled')}catch(x){fail(x)}};
+let rq={day:0,type:'swap'};
+function setRqType(t){rq.type=t;document.querySelectorAll('#rqType button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('rqSwap').classList.toggle('hide',t!=='swap');rqTheirs()}
+$('rqType').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setRqType(b.dataset.t)};
+function rqTheirs(){const o=$('rqWho').value,d=+$('rqDay').value,c=rosters[wk]?.shifts?.[o]?.[d];
+  $('rqTheirs').textContent=!o?'':c&&c.k==='shift'?`You'd work ${staff[o].name}'s ${DAYS[d]} shift (${cellText(c)}) and they'd work yours.`:`${staff[o].name} would work your shift. They have nothing rostered that day for you to take.`}
+$('rqWho').onchange=rqTheirs;$('rqDay').onchange=rqTheirs;
+function openReq(day){rq.day=day;const c=rosters[wk].shifts[myId][day];
+  $('rqWhat').textContent=fmtD(parse(addDays(wk,day)),{weekday:'long',day:'numeric',month:'long'})+', '+cellText(c)+(c.st?' ('+c.st+')':'');
+  $('rqWho').innerHTML=team().filter(s=>s.id!==myId).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}${s.role?' ('+esc(s.role)+')':''}</option>`).join('');
+  $('rqDay').innerHTML=DAYS.map((d,i)=>`<option value="${i}"${i===day?' selected':''}>${d} ${parse(addDays(wk,i)).getDate()}</option>`).join('');
+  $('rqNote').value='';$('rqErr').textContent='';setRqType('swap');$('dReq').showModal()}
+$('rqCancel').onclick=()=>$('dReq').close();
+$('fReq').onsubmit=async e=>{e.preventDefault();$('rqErr').textContent='';
+  const body={week:wk,day:rq.day,type:rq.type,note:$('rqNote').value};if(rq.type==='swap'){body.otherId=$('rqWho').value;body.otherDay=+$('rqDay').value}
+  try{const r=await api('POST',`/api/my/${myToken}/requests`,body);$('dReq').close();await loadMine();toast(r.managersEmailed?'Request sent. Your manager has been emailed':'Request sent to your manager')}catch(x){$('rqErr').textContent=x.message}};
+async function loadMine(){const st=await api('GET','/api/my/'+encodeURIComponent(myToken));$('kitchen').textContent=st.kitchen;myId=st.me.id;load(st);requests=st.requests;
+  document.querySelector('h1').textContent='Hi '+st.me.name;fillMine();render()}
 
 /* ---------- sign in ---------- */
 let setupMode=false;
@@ -395,19 +524,22 @@ $('fLogin').onsubmit=async e=>{e.preventDefault();$('lErr').textContent='';
   try{await api('POST',setupMode?'/api/setup':'/api/login',{name:$('lName').value,email:$('lEmail').value,password:$('lPw').value});$('lPw').value='';await boot()}catch(x){$('lErr').textContent=x.message}};
 
 /* ---------- routing & boot ---------- */
-function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'roster';if(!canEdit&&(view==='staff'||view==='settings'))view='roster';render()}
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'roster';if(!canEdit&&!['roster','all',myToken?'mine':''].includes(view))view='roster';if(canEdit&&view==='mine')view='roster';render()}
 addEventListener('hashchange',route);
 function fillMine(){let v=$('mine').value;if(!v){try{v=localStorage.getItem('kr-me')||''}catch(e){}}$('mine').innerHTML='<option value="">Everyone</option>'+team().map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');$('mine').value=staff[v]?v:''}
 function load(st){staff={};st.staff.forEach(s=>staff[s.id]=s);rosters={};st.rosters.forEach(r=>rosters[r.week]=r)}
 async function boot(){
   try{
+    if(myToken){await loadMine();route();return}
     if(viewToken){const st=await api('GET','/api/public/'+encodeURIComponent(viewToken));$('kitchen').textContent=st.kitchen;load(st);fillMine();route();return}
     const m=await api('GET','/api/me');$('kitchen').textContent=m.kitchen;mailOn=m.mail;me=m.user;
     if(!me){showLogin(m.setup);return}
-    const st=await api('GET','/api/state');load(st);linkUrl=st.viewLink;banner('');route();
+    const st=await api('GET','/api/state');load(st);requests=st.requests||[];linkUrl=st.viewLink;banner('');route();
   }catch(e){banner(e.message)}
 }
 boot();
+// Keep the request count fresh while the manager has the app open.
+setInterval(async()=>{if(!me||document.hidden)return;try{const st=await api('GET','/api/state');requests=st.requests||[];render()}catch(e){}},60000);
 }
 </script>
 </body></html>

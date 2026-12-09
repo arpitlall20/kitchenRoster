@@ -1,19 +1,31 @@
 # Kitchen Roster
 
-A weekly staff roster app for Raymont Kitchen. The chef manager builds each week's roster, publishes it, and every staff member gets their shifts by email. Past, current and upcoming weeks are all kept.
+A weekly staff roster app for Raymont Kitchen. The chef manager builds each week's roster, publishes it, and sends it to the team by email, SMS and WhatsApp. Staff can ask to swap or drop a shift, and the manager approves or declines each request. Past, current and upcoming weeks are all kept.
+
+Everything here runs on free plans. See [Publish it online for free](#publish-it-online-for-free).
 
 ## What it does
 
-- **Staff:** add, edit, or take people off the roster. Name, role, email, and mobile.
-- **Roster:** a week grid with one row per person. Tap a day to set a shift (Breakfast, Mid, Dinner, Double presets or custom times), a station, Off, or Leave, and copy it to other days. "Copy last week" gives you a starting point. Hours add up per person and per day.
-- **Publish & send:** one click publishes the week and emails each staff member their own shifts plus the full team roster. It also gives you a ready-made message to paste into SMS or a WhatsApp group.
+**For the chef manager (sign in)**
+- **Staff:** add, edit, or take people off the roster. Name, role, email, and mobile. Each person gets a personal link.
+- **Roster:** a week grid with one row per person. Tap a day to set a shift (Breakfast, Mid, Dinner, Double, or custom times), a station, Off, or Leave, and copy it to other days. "Copy last week" gives you a starting point. Hours add up per person and per day.
+- **Save:** **Save PDF / print** gives you a clean one-page A4 roster (choose "Save as PDF" in the print window). **Download for Excel** saves a spreadsheet file. When email is on, managers also get an email copy of every roster they publish.
+- **Publish & send:** publishes the week and:
+  - emails each person their own shifts, the full team roster, and their personal link
+  - gives a **Text everyone** button plus **SMS** and **WhatsApp** buttons for each person, with their shifts already typed in. These open the manager's phone, so they cost nothing.
+  - gives a ready-made message to paste into a WhatsApp group
+- **Requests:** staff swap and drop requests appear here (the tab shows a count), and each one is also emailed to every manager. **Approve** updates the roster straight away and emails the people involved. **Decline** emails them with your reply.
 - **All rosters:** upcoming, this week, and past weeks, each marked Draft, Published, or Changed since sent.
-- **Staff link:** a read-only page of published rosters (names and shifts only) that staff can open without an account. Each staff member can filter it to their own shifts.
-- **Manager accounts:** only managers sign in. The first account is created on first run, and you can add more under Settings.
+
+**For staff (no account needed)**
+- Their **personal link** (sent with every roster) shows the published rosters with their own shifts highlighted.
+- They can tap one of their shifts to ask to **swap it** with a colleague (taking the colleague's shift on any day in return, or just asking them to cover), or to **drop it**, with a note.
+- **My requests** shows each request as Waiting, Approved, Declined, or Cancelled. They can cancel a request while it's waiting.
+- There is also a team link (Settings) showing the published rosters, with names and shifts only.
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 22.13 or newer.
+You need [Node.js](https://nodejs.org) 20.12 or newer.
 
 ```bash
 npm install
@@ -22,69 +34,72 @@ npm start
 
 Open http://localhost:3000. The first screen asks you to create the first manager account. After that, add the chef manager under **Settings → Manager accounts**.
 
-Data is stored in `data/roster.db` (SQLite), which is created automatically.
+On your computer, data is kept in the `data/` folder by a built-in Postgres (PGlite), so you don't need to install a database.
 
-## Settings
+## Publish it online for free
 
-Set these as environment variables, or copy `.env.example` to `.env`.
+This uses three free services: **Render** (runs the app), **Neon** (stores the data), and **Brevo** (sends the email). None of them needs a paid plan.
 
-| Variable | Needed | What it does |
-|---|---|---|
-| `SESSION_SECRET` | Yes in production | A long random string that signs sign-in cookies. |
-| `APP_URL` | Recommended | The app's public address, e.g. `https://roster.example.com`. It's used for the staff link in emails. |
-| `DB_PATH` | No | Where the database file lives. The default is `./data/roster.db`. |
-| `KITCHEN_NAME` | No | The name shown in the app and emails. The default is `Raymont Kitchen`. |
-| `TZ` | Recommended | Set it to `Australia/Brisbane`. |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | For email | The mail server used to send rosters (see below). |
+### 1. Database: Neon (free)
+1. Sign up at [neon.com](https://neon.com) and create a project. Pick the **AWS Asia Pacific (Sydney)** region.
+2. Copy the **connection string**. It looks like `postgresql://user:password@ep-xxx.ap-southeast-2.aws.neon.tech/neondb?sslmode=require`.
 
-### Turning on email
+Neon's free plan includes 1 GB of storage per project, which is years of rosters, and it doesn't expire.
 
-Without SMTP settings the app still works. In that case, "Publish & send" opens the manager's own email app with everyone in BCC, and gives a message to copy.
+### 2. Email: Brevo (free, 300 emails a day)
+1. Sign up at [brevo.com](https://www.brevo.com).
+2. Under **Senders, domains & dedicated IPs → Senders**, add and verify the email address the rosters should come from.
+3. Under **SMTP & API → API keys**, create an API key.
 
-To have the app send the emails itself, use any SMTP provider:
+Render's free plan blocks normal email (SMTP) ports, which is why this uses Brevo's web API instead. With 15 staff, a roster plus a few requests is well under 300 emails a day.
 
-- **Gmail / Google Workspace:** turn on 2-Step Verification, create an [App Password](https://myaccount.google.com/apppasswords), then set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER=you@gmail.com`, and `SMTP_PASS=<app password>`.
-- **Outlook / Microsoft 365:** `SMTP_HOST=smtp.office365.com`, `SMTP_PORT=587`.
-- **Brevo, SendGrid, Mailgun, Postmark:** use the SMTP details from their dashboard. These deliver more reliably if you send a lot.
+### 3. App: Render (free)
+1. Sign up at [render.com](https://render.com) with GitHub.
+2. Choose **New → Blueprint** and pick this repo. `render.yaml` sets up a **free** web service.
+3. When it asks for values, fill in:
+   - `DATABASE_URL`: the Neon connection string
+   - `BREVO_API_KEY`: the Brevo key
+   - `MAIL_FROM`: e.g. `Raymont Kitchen <the-verified-address@gmail.com>`
+   - `APP_URL`: leave it blank for now
+4. After the first deploy, copy your address (e.g. `https://kitchen-roster.onrender.com`), set it as `APP_URL`, and save. Render redeploys on its own.
+5. Open the site and create the first manager account.
 
-## Publish it online
+**One thing to know about the free plan:** Render puts the app to sleep after 15 minutes with no visitors, and the next visit takes about a minute to wake it. Nothing is lost, because the data is in Neon. If that's annoying, a free uptime checker such as UptimeRobot can open `/healthz` every 10 minutes to keep it awake. That fits within Render's 750 free hours a month.
 
-The database is a single file, so the host needs **persistent storage** or rosters are lost on each redeploy.
+### Text messages
+Sending SMS automatically always costs money (Twilio and similar charge per message), so the app opens the manager's own phone instead:
+- **SMS** and **Text everyone** open Messages with the numbers and text filled in. They're sent from her phone plan.
+- **WhatsApp** opens a chat with that person, with the message typed in.
 
-### Render (easiest)
+Enter mobiles in the normal Australian format (`0412 345 678`). The app converts them for WhatsApp.
 
-1. Push this repo to GitHub (done).
-2. In [Render](https://render.com), choose **New → Blueprint** and pick this repo. `render.yaml` sets up the web service, a 1 GB disk for the database, and a generated `SESSION_SECRET`. The disk needs the Starter plan (about US$7 a month).
-3. Fill in `APP_URL` (your `https://….onrender.com` address, or your own domain) and the SMTP settings when asked.
-4. Open the site and create the first manager account.
+## Settings reference
 
-### Railway or Fly.io
+| Variable | What it does |
+|---|---|
+| `SESSION_SECRET` | Required online. A long random string that signs sign-ins (Render generates it). |
+| `DATABASE_URL` | Postgres connection string (Neon). If it's empty, the built-in database in `data/` is used. |
+| `APP_URL` | The app's public address, used in the links sent to staff. |
+| `BREVO_API_KEY`, `MAIL_FROM` | Email through Brevo. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Email through any mail server instead, e.g. Gmail with an [App Password](https://myaccount.google.com/apppasswords). This works on your own computer, but not on Render's free plan. |
+| `KITCHEN_NAME` | The name shown in the app and messages. The default is `Raymont Kitchen`. |
+| `TZ` | Set it to `Australia/Brisbane`. |
 
-Both run the included `Dockerfile`. Attach a volume mounted at `/data`, which is where the Dockerfile keeps the database, and set `SESSION_SECRET`, `APP_URL`, and the SMTP variables.
-
-### Your own server
-
-```bash
-docker build -t kitchen-roster .
-docker run -d -p 3000:3000 -v roster-data:/data \
-  -e SESSION_SECRET=$(openssl rand -hex 32) -e APP_URL=https://roster.example.com \
-  kitchen-roster
-```
-
-Put it behind HTTPS (for example Caddy or nginx). Cookies are marked secure in production.
+If email isn't set up, everything else still works. "Publish & send" then opens the manager's own email app with all staff in BCC.
 
 ## Backups
 
-Everything is in the one database file. Copy `roster.db` regularly, ideally while the app is stopped. With Render you can also use disk snapshots.
+Neon keeps a short history you can restore from. For your own copy, run `pg_dump "$DATABASE_URL" > roster-backup.sql` now and then. The manager can also save each week as a PDF or Excel file.
 
 ## Development
 
 ```bash
 npm run dev   # restarts on file changes
-npm test      # API tests against a throwaway database
+npm test      # API tests against an in-memory Postgres
 ```
 
-- `server.js`: the API, sign-in, and database
-- `lib/format.js`: roster text and email layout
-- `lib/mail.js`: SMTP sending
-- `public/index.html`: the whole interface (no build step)
+- `server.js`: the API, sign-in, publishing, and shift requests
+- `lib/db.js`: database connection (Neon/Postgres, or built-in PGlite)
+- `lib/format.js`: roster text, SMS text, and email layout
+- `lib/mail.js`: email through Brevo or SMTP
+- `public/index.html`: the whole interface for managers and staff (no build step)
