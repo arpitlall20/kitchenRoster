@@ -205,6 +205,8 @@ nav a.on .badge{background:var(--red);color:#fff}
     <div id="shiftBits" style="display:grid;gap:14px">
       <div class="seg" id="presets"></div>
       <div class="two"><label>Start<input type="time" id="tS" step="900"></label><label>Finish<input type="time" id="tE" step="900"></label></div>
+      <button type="button" id="addSplit" class="ghost" style="justify-self:start">+ Add a second shift this day (split shift)</button>
+      <div id="split2" class="hide" style="display:grid;gap:8px"><p class="note" style="margin:0">Second shift</p><div class="two"><label>Start<input type="time" id="tS2" step="900"></label><label>Finish<input type="time" id="tE2" step="900"></label></div><button type="button" id="rmSplit" class="ghost" style="justify-self:start">Remove second shift</button></div>
       <label>Station<input id="tSt" list="stations" placeholder="optional"></label>
     </div>
     <label>Note<input id="tN" placeholder="optional, e.g. training, delivery"></label>
@@ -253,7 +255,7 @@ nav a.on .badge{background:var(--red);color:#fff}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const PRESETS=[{l:'Breakfast',s:'06:00',e:'14:30'},{l:'Mid',s:'10:00',e:'18:30'},{l:'Dinner',s:'14:30',e:'23:00'},{l:'Double',s:'10:00',e:'22:00'}];
+const PRESETS=[{l:'Breakfast',s:'06:00',e:'14:30'},{l:'Mid',s:'10:00',e:'18:30'},{l:'Dinner',s:'14:30',e:'23:00'},{l:'Double',s:'10:00',e:'22:00'},{l:'Split',s:'10:00',e:'14:00',s2:'16:00',e2:'20:00'}];
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
@@ -297,8 +299,9 @@ const visibleWeek=k=>rosters[k]||null;
 function rosterStaff(r){const ids=new Set(team().map(s=>s.id));if(r)Object.keys(r.shifts||{}).forEach(i=>{if(staff[i]&&Object.values(r.shifts[i]).some(Boolean))ids.add(i)});return [...ids].map(i=>staff[i]).filter(Boolean).sort(sortS)}
 function weekLabel(k){const a=parse(k),b=parse(addDays(k,6));return fmtD(a,{day:'numeric',month:'short'})+' – '+fmtD(b,{day:'numeric',month:'short',year:a.getFullYear()!==new Date().getFullYear()||b.getFullYear()!==a.getFullYear()?'numeric':undefined})}
 function rel(k){const cur=key(monday(new Date()));if(k===cur)return'This week';if(k===addDays(cur,7))return'Next week';if(k===addDays(cur,-7))return'Last week';return''}
-function cellText(c){if(!c)return'';if(c.k==='off')return'Off';if(c.k==='leave')return'Leave';return t12(c.s)+'–'+t12(c.e)}
-function totals(r){let h=0,n=0;const per={};for(const[i,row]of Object.entries(r?.shifts||{})){for(const c of Object.values(row||{})){if(c&&c.k==='shift'){const x=hrs(c.s,c.e);h+=x;n++;per[i]=(per[i]||0)+x}}}return{h,n,per}}
+function cellText(c){if(!c)return'';if(c.k==='off')return'Off';if(c.k==='leave')return'Leave';return t12(c.s)+'–'+t12(c.e)+(c.s2?' & '+t12(c.s2)+'–'+t12(c.e2):'')}
+const cellHrs=c=>c&&c.k==='shift'?hrs(c.s,c.e)+(c.s2?hrs(c.s2,c.e2):0):0;
+function totals(r){let h=0,n=0;const per={};for(const[i,row]of Object.entries(r?.shifts||{})){for(const c of Object.values(row||{})){if(c&&c.k==='shift'){const x=cellHrs(c);h+=x;n++;per[i]=(per[i]||0)+x}}}return{h,n,per}}
 const hasShifts=r=>r&&Object.values(r.shifts||{}).some(x=>Object.keys(x||{}).length);
 
 /* ---------- render ---------- */
@@ -336,7 +339,7 @@ function renderGrid(){
   const head='<thead><tr><th class="who">Staff</th>'+DAYS.map((d,i)=>{const k=addDays(wk,i);return`<th class="${k===TODAY?'today':''}">${d} ${parse(k).getDate()}</th>`}).join('')+'<th class="num">Hours</th></tr></thead>';
   const body=people.map(s=>{const row=r?.shifts?.[s.id]||{};return`<tr><th class="who"><b>${esc(s.name)}</b><small>${esc(s.role||'')}</small></th>`+DAYS.map((d,i)=>{const c=row[i];const cls=!c?'e':c.k==='shift'?'s':c.k==='leave'?'l':'o';
     const pq=requests.find(q=>q.status==='pending'&&q.week===wk&&q.staffId===s.id&&q.day===i);
-    const inner=(!c?(canEdit?'+':''):`<span class="t">${esc(cellText(c))}</span>${c.st?`<span class="st">${esc(c.st)}</span>`:''}${c.n?`<span class="st">${esc(c.n)}</span>`:''}`)+(pq?`<span class="pend">${pq.type==='swap'?'Swap':'Drop'} requested</span>`:'');
+    const inner=(!c?(canEdit?'+':''):(c.s2?`<span class="t">${esc(t12(c.s)+'–'+t12(c.e))}</span><span class="t">${esc(t12(c.s2)+'–'+t12(c.e2))}</span>`:`<span class="t">${esc(cellText(c))}</span>`)+`${c.st?`<span class="st">${esc(c.st)}</span>`:''}${c.n?`<span class="st">${esc(c.n)}</span>`:''}`)+(pq?`<span class="pend">${pq.type==='swap'?'Swap':'Drop'} requested</span>`:'');
     const own=myToken&&s.id===myId&&c&&c.k==='shift';
     return`<td class="c">${canEdit?`<button class="cell ${cls}" data-s="${esc(s.id)}" data-d="${i}" aria-label="${esc(s.name)} ${d}">${inner}</button>`:own?`<button class="cell ${cls} mine" data-my="${i}" aria-label="Change my ${d} shift">${inner}</button>`:`<div class="cell ${cls}${myToken&&s.id===myId&&c?' mine':''}">${inner}</div>`}</td>`}).join('')+`<td class="num">${fh(tot.per[s.id]||0)}</td></tr>`}).join('');
   const foot='<tfoot><tr><td class="who">On shift</td>'+DAYS.map((d,i)=>{let n=0;for(const s of people){const c=r?.shifts?.[s.id]?.[i];if(c&&c.k==='shift')n++}return`<td>${n}</td>`}).join('')+`<td class="num">${fh(people.reduce((a,s)=>a+(tot.per[s.id]||0),0))}</td></tr></tfoot>`;
@@ -363,20 +366,23 @@ async function renderSettings(){
 /* ---------- shift editor ---------- */
 let kind='shift';
 function setKind(k){kind=k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('shiftBits').classList.toggle('hide',k!=='shift')}
-$('presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p.l} <span class="note">${t12(p.s)}–${t12(p.e)}</span></button>`).join('');
-$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[b.dataset.p];$('tS').value=p.s;$('tE').value=p.e};
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p.l} <span class="note">${t12(p.s)}–${t12(p.e)}${p.s2?' & '+t12(p.s2)+'–'+t12(p.e2):''}</span></button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[b.dataset.p];$('tS').value=p.s;$('tE').value=p.e;showSplit(!!p.s2);$('tS2').value=p.s2||'';$('tE2').value=p.e2||''};
+function showSplit(on){$('split2').classList.toggle('hide',!on);$('addSplit').classList.toggle('hide',on);if(!on){$('tS2').value='';$('tE2').value=''}}
+$('addSplit').onclick=()=>{showSplit(true);$('tS2').focus()};$('rmSplit').onclick=()=>showSplit(false);
 $('kind').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
 function openShift(sid,d){
   edit={sid,d:+d};const c=rosters[wk]?.shifts?.[sid]?.[d];
   $('dsWho').textContent=staff[sid].name;$('dsDay').textContent=fmtD(parse(addDays(wk,+d)),{weekday:'long',day:'numeric',month:'long'});
-  setKind(c?.k||'shift');$('tS').value=c?.s||'';$('tE').value=c?.e||'';$('tSt').value=c?.st||'';$('tN').value=c?.n||'';
+  setKind(c?.k||'shift');$('tS').value=c?.s||'';$('tE').value=c?.e||'';showSplit(!!c?.s2);$('tS2').value=c?.s2||'';$('tE2').value=c?.e2||'';$('tSt').value=c?.st||'';$('tN').value=c?.n||'';
   $('also').innerHTML=DAYS.map((x,i)=>i===+d?'':`<label><input type="checkbox" value="${i}">${x}</label>`).join('');
   $('dShift').showModal();
 }
 function ensure(k){if(!rosters[k])rosters[k]={week:k,status:'draft',shifts:{}};return rosters[k]}
 $('fShift').onsubmit=e=>{
   e.preventDefault();
-  let c={k:kind};if(kind==='shift'){if(!$('tS').value||!$('tE').value){toast('Pick a start and finish time');return}c.s=$('tS').value;c.e=$('tE').value;if($('tSt').value.trim())c.st=$('tSt').value.trim()}
+  let c={k:kind};if(kind==='shift'){if(!$('tS').value||!$('tE').value){toast('Pick a start and finish time');return}c.s=$('tS').value;c.e=$('tE').value;
+    if($('tS2').value||$('tE2').value){if(!$('tS2').value||!$('tE2').value){toast('Pick a start and finish for the second shift');return}c.s2=$('tS2').value;c.e2=$('tE2').value}if($('tSt').value.trim())c.st=$('tSt').value.trim()}
   if($('tN').value.trim())c.n=$('tN').value.trim();
   const r=ensure(wk);const row=r.shifts[edit.sid]=r.shifts[edit.sid]||{};
   [edit.d,...[...document.querySelectorAll('#also input:checked')].map(x=>+x.value)].forEach(i=>row[i]={...c});

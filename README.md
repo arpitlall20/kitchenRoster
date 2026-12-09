@@ -8,7 +8,7 @@ Everything here runs on free plans. See [Publish it online for free](#publish-it
 
 **For the chef manager (sign in)**
 - **Staff:** add, edit, or take people off the roster. Name, role, email, and mobile. Each person gets a personal link.
-- **Roster:** a week grid with one row per person. Tap a day to set a shift (Breakfast, Mid, Dinner, Double, or custom times), a station, Off, or Leave, and copy it to other days. "Copy last week" gives you a starting point. Hours add up per person and per day.
+- **Roster:** a week grid with one row per person. Tap a day to set a shift (Breakfast, Mid, Dinner, Double, Split, or custom times), a second shift the same day for split shifts (e.g. 10am–2pm & 4pm–8pm), a station, Off, or Leave, and copy it to other days. "Copy last week" gives you a starting point. Hours add up per person and per day.
 - **Save:** **Save PDF / print** gives you a clean one-page A4 roster (choose "Save as PDF" in the print window). **Download for Excel** saves a spreadsheet file. When email is on, managers also get an email copy of every roster they publish.
 - **Publish & send:** publishes the week and:
   - emails each person their own shifts, the full team roster, and their personal link
