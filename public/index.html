@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitchen Roster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, quick, a working kitchen tool used on a phone between services.
+   IDEA: the roster sheet pinned up by the pass, one row per cook, one column per day.
+   PICTURE: the week grid itself, shift chips like dockets, totals down the side.
+   COLOUR and TYPE: white ground, charcoal ink, tomato red band and accent; Barlow Condensed docket lettering + Barlow.
+   LAYOUT: red title band with week switcher, then the grid full width; tabs for staff and all rosters. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131517);--ink:light-dark(#17191b,#eceff1);--mut:light-dark(#5d656c,#9aa3aa);--steel:light-dark(#eef1f3,#1f2326);--steel2:light-dark(#e2e7ea,#2a3034);--line:light-dark(#d5dbdf,#343a3f);--red:light-dark(#c8341b,#ff6b4f);--band:light-dark(#c8341b,#7d1f10);--ok:light-dark(#1d6b45,#5fd39a);--leave:light-dark(#e9e3f6,#2e2840)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.top{background:var(--band);color:#fff;padding-bottom:0}
+.top .row1{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);text-wrap:balance}
+.kick{font-size:15px;opacity:.85;margin:0 0 4px}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.85}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffb199;outline-offset:2px}
+button,.btn{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{border-color:transparent;background:transparent}
+button:disabled{opacity:.5;cursor:default}
+.wk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wk button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.wk .lbl{font:700 clamp(22px,3vw,28px) "Barlow Condensed",sans-serif;min-width:11ch;text-align:center}
+input,select,textarea{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+label{font-size:14px;font-weight:600;color:var(--mut);display:grid;gap:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.bar .grp{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-block;font:600 13px Barlow,sans-serif;padding:3px 10px;border-radius:99px;background:var(--steel2);white-space:nowrap}
+.chip.pub{background:var(--ok);color:var(--bg)}.chip.chg{background:var(--red);color:#fff}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.grid th,.grid td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top;text-align:left}
+.grid thead th{font:600 14px Barlow,sans-serif;color:var(--mut);white-space:nowrap}
+.grid thead th.today{color:var(--red)}
+.grid th.who{position:sticky;left:0;background:var(--bg);min-width:130px;z-index:1}
+.who b{display:block;font-weight:600}.who small{color:var(--mut);font-size:13px}
+.grid td.c{min-width:112px}
+.cell{width:100%;min-height:56px;border-radius:10px;border:1px dashed var(--line);background:transparent;padding:6px 8px;display:block;text-align:left;white-space:normal;font-weight:500}
+.cell.s{border:0;background:var(--steel)}
+.cell.l{border:0;background:var(--leave)}
+.cell .t{font:700 17px "Barlow Condensed",sans-serif;display:block;white-space:nowrap}
+.cell .st{font-size:13px;color:var(--mut);display:block}
+.cell.e{color:var(--mut);text-align:center;font-size:20px}
+.cell.o .t{color:var(--mut);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{color:var(--mut);font-size:14px;font-weight:600}
+.empty{padding:40px 16px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+.list{display:grid;gap:8px}
+.wrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:12px;background:var(--steel);cursor:pointer;border:0;width:100%;text-align:left;font:inherit;color:inherit;min-height:56px}
+.wrow .cond{font-size:22px}
+h2{font-size:28px;margin:22px 0 10px}
+.staff td,.staff th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+.staff th{font-size:14px;color:var(--mut)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;align-items:end}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,12,14,.55)}
+.dh{background:var(--band);color:#fff;padding:16px 20px}.dh h2{margin:0;font-size:26px}.dh p{margin:2px 0 0;opacity:.85;font-size:15px}
+.db{padding:18px 20px;display:grid;gap:14px;max-height:70vh;overflow-y:auto}
+.df{padding:12px 20px 18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days label{flex-direction:row;display:flex;align-items:center;gap:6px;background:var(--steel);padding:0 12px;border-radius:10px;min-height:44px;color:var(--ink)}
+.days input{width:auto;min-height:0}
+textarea{min-height:180px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;transition:opacity .2s}
+.banner{background:var(--steel);padding:10px max(4vw,16px);font-size:14px}
+.hide{display:none!important}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}.grid th.who{min-width:104px}.two{grid-template-columns:1fr}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<meta name="theme-color" content="#c8341b">
+<style>
+.login{max-width:420px;margin:0 auto;display:grid;gap:14px}
+.login h2{margin:0}
+.err{color:var(--red);font-weight:600;min-height:1.5em;margin:0}
+.who-line{font-size:14px;opacity:.9}
+.who-line button{min-height:32px;padding:0 10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4);font-size:14px}
+.res{display:grid;gap:4px;padding:12px 14px;border-radius:12px;background:var(--steel)}
+.res b{font-size:17px}
+</style>
+</head><body>
+<header class="band top">
+  <div class="row1">
+    <div><p class="kick" id="kitchen">Raymont Kitchen</p><h1>Staff roster</h1></div>
+    <div class="wk hide" id="wk">
+      <button id="prev" aria-label="Previous week">‹</button>
+      <span class="lbl" id="wlbl">This week</span>
+      <button id="next" aria-label="Next week">›</button>
+      <button id="today">Today</button>
+    </div>
+  </div>
+  <nav id="nav" class="hide"><a href="#roster" data-v="roster">Roster</a><a href="#all" data-v="all">All rosters</a><a href="#staff" data-v="staff" class="mgr">Staff</a><a href="#settings" data-v="settings" class="mgr">Settings</a></nav>
+  <div style="height:18px" id="navPad"></div>
+</header>
+<div class="banner hide" id="banner"></div>
+<main class="band">
+  <section id="v-login" class="hide">
+    <form class="login" id="fLogin">
+      <h2 class="cond" id="lTitle">Sign in</h2>
+      <p class="note" id="lNote" style="margin:0">Manager sign-in. Staff don't need an account.</p>
+      <label id="lNameWrap" class="hide">Your name<input id="lName" autocomplete="name"></label>
+      <label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
+      <label>Password<input id="lPw" type="password" autocomplete="current-password" required minlength="8"></label>
+      <p class="err" id="lErr"></p>
+      <button class="pri" id="lBtn">Sign in</button>
+    </form>
+  </section>
+  <section id="v-roster" class="hide">
+    <div class="bar">
+      <div class="grp" style="align-items:center"><span class="chip" id="status">No roster yet</span><span class="note" id="sum"></span></div>
+      <div class="grp mgr"><button id="copyPrev">Copy last week</button><button id="clearWk" class="ghost">Clear week</button><button id="publish" class="pri">Publish &amp; send</button></div>
+      <div class="grp viewer hide"><label style="min-width:200px">Show shifts for<select id="mine"><option value="">Everyone</option></select></label></div>
+    </div>
+    <div id="gridWrap" class="scroll"></div>
+    <p class="note mgr">Tap a day to add or change a shift. Hours are rostered hours before breaks.</p>
+  </section>
+  <section id="v-all" class="hide"><div id="allList"></div></section>
+  <section id="v-staff" class="hide">
+    <form id="sForm" class="form">
+      <label>Name<input id="sName" required autocomplete="off"></label>
+      <label>Role<input id="sRole" list="roles" placeholder="e.g. Chef de partie"></label>
+      <label>Email<input id="sEmail" type="email" placeholder="name@example.com"></label>
+      <label>Mobile<input id="sPhone" type="tel" placeholder="04xx xxx xxx"></label>
+      <div style="display:flex;gap:8px"><button class="pri" id="sSave">Add staff member</button><button type="button" id="sCancel" class="hide">Cancel</button></div>
+    </form>
+    <h2 class="cond">Team</h2>
+    <table class="staff stack"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Mobile</th><th>Status</th><th></th></tr></thead><tbody id="sBody"></tbody></table>
+  </section>
+  <section id="v-settings" class="hide">
+    <h2 class="cond" style="margin-top:0">Staff roster link</h2>
+    <p class="note">Anyone with this link can see published rosters (names and shifts only, no contact details). It goes out in every roster email. Make a new link if it ever gets shared too widely.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="link" readonly style="flex:1 1 280px"><button id="copyLink">Copy</button><button id="newLink" class="ghost">Make new link</button></div>
+    <h2 class="cond">Email sending</h2>
+    <p class="note" id="mailState"></p>
+    <h2 class="cond">Manager accounts</h2>
+    <div class="list" id="uList"></div>
+    <form id="uForm" class="form" style="margin-top:12px">
+      <label>Name<input id="uName"></label>
+      <label>Email<input id="uEmail" type="email" required></label>
+      <label>Password<input id="uPw" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="pri">Add manager</button>
+    </form>
+    <h2 class="cond">Your account</h2>
+    <form id="pForm" class="form"><label>New password<input id="pPw" type="password" minlength="8" required autocomplete="new-password"></label><button>Change password</button></form>
+    <p style="margin-top:20px"><button id="logout">Sign out</button></p>
+  </section>
+</main>
+<datalist id="roles"><option>Head chef</option><option>Sous chef</option><option>Chef de partie</option><option>Commis chef</option><option>Cook</option><option>Kitchen hand</option><option>Apprentice</option></datalist>
+<datalist id="stations"><option>Grill</option><option>Fry</option><option>Sauté</option><option>Larder</option><option>Pastry</option><option>Prep</option><option>Pass</option><option>Dish</option></datalist>
+
+<dialog id="dShift"><form method="dialog" id="fShift">
+  <div class="dh"><h2 id="dsWho">Shift</h2><p id="dsDay"></p></div>
+  <div class="db">
+    <div class="seg" id="kind"><button type="button" data-k="shift" class="on">Shift</button><button type="button" data-k="off">Off</button><button type="button" data-k="leave">Leave</button></div>
+    <div id="shiftBits" style="display:grid;gap:14px">
+      <div class="seg" id="presets"></div>
+      <div class="two"><label>Start<input type="time" id="tS" step="900"></label><label>Finish<input type="time" id="tE" step="900"></label></div>
+      <label>Station<input id="tSt" list="stations" placeholder="optional"></label>
+    </div>
+    <label>Note<input id="tN" placeholder="optional, e.g. training, delivery"></label>
+    <div><p class="note" style="margin:0 0 6px">Also apply to</p><div class="days" id="also"></div></div>
+  </div>
+  <div class="df"><button type="button" id="dsClear" class="ghost">Remove</button><button type="button" id="dsCancel">Cancel</button><button type="submit" class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="dSend"><div>
+  <div class="dh"><h2>Publish &amp; send</h2><p id="sendWk"></p></div>
+  <div class="db" id="sendAsk">
+    <p style="margin:0" id="sendWho"></p>
+    <button type="button" class="pri" id="sendGo">Publish and email everyone</button>
+    <button type="button" id="pubOnly">Publish without emailing</button>
+  </div>
+  <div class="db hide" id="sendDone">
+    <div class="res" id="sendRes"></div>
+    <a class="btn" id="mailAll" href="#" style="justify-content:center">Open in my email app instead</a>
+    <label>Message (paste into SMS or a WhatsApp group)<textarea id="sendMsg" readonly></textarea></label>
+    <button type="button" id="copyMsg">Copy message</button>
+  </div>
+  <div class="df"><button type="button" id="sendClose">Close</button></div>
+</div></dialog>
+<div class="toast hide" id="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const PRESETS=[{l:'Breakfast',s:'06:00',e:'14:30'},{l:'Mid',s:'10:00',e:'18:30'},{l:'Dinner',s:'14:30',e:'23:00'},{l:'Double',s:'10:00',e:'22:00'}];
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addDays=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const fmtD=(d,o)=>d.toLocaleDateString('en-AU',o);
+const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h<12?'am':'pm';h=h%12||12;return h+(m?':'+pad(m):'')+ap};
+const hrs=(s,e)=>{if(!s||!e)return 0;const a=s.split(':').map(Number),b=e.split(':').map(Number);let m=(b[0]*60+b[1])-(a[0]*60+a[1]);if(m<=0)m+=1440;return m/60};
+const fh=h=>(Math.round(h*100)/100)+'h';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+const viewToken=(location.pathname.match(/^\/view\/([^/]+)/)||[])[1];
+let canEdit=!viewToken,me=null,mailOn=false,linkUrl='';
+let staff={},rosters={};
+let view='roster',wk=key(monday(new Date())),edit=null;
+const TODAY=key(new Date());
+
+/* ---------- server ---------- */
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&!viewToken&&url!=='/api/login'){me=null;showLogin(false)}
+  if(!r.ok)throw new Error(j.error||'Something went wrong ('+r.status+')');
+  return j;
+}
+const fail=e=>toast(e.message||'Could not save, check your connection');
+const q={};
+function queue(k,fn){q[k]=(q[k]||Promise.resolve()).then(fn).catch(fail);return q[k]}
+const saveStaff=s=>{staff[s.id]=s;queue('s'+s.id,()=>api('PUT','/api/staff/'+encodeURIComponent(s.id),s))};
+const saveRoster=k=>{const r=rosters[k];if(r.status!=='draft')r.status='changed';
+  queue('r'+k,()=>api('PUT','/api/rosters/'+k,{shifts:r.shifts}).then(x=>{if(rosters[k]){rosters[k].status=x.status;rosters[k].publishedAt=x.publishedAt}render()}))};
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hide');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hide'),2800)}
+function banner(m){const b=$('banner');b.textContent=m;b.classList.toggle('hide',!m)}
+
+/* ---------- helpers ---------- */
+const sortS=(a,b)=>(a.order||0)-(b.order||0)||a.name.localeCompare(b.name);
+const team=()=>Object.values(staff).filter(s=>!s.archived).sort(sortS);
+const visibleWeek=k=>rosters[k]||null;
+function rosterStaff(r){const ids=new Set(team().map(s=>s.id));if(r)Object.keys(r.shifts||{}).forEach(i=>{if(staff[i]&&Object.values(r.shifts[i]).some(Boolean))ids.add(i)});return [...ids].map(i=>staff[i]).filter(Boolean).sort(sortS)}
+function weekLabel(k){const a=parse(k),b=parse(addDays(k,6));return fmtD(a,{day:'numeric',month:'short'})+' – '+fmtD(b,{day:'numeric',month:'short',year:a.getFullYear()!==new Date().getFullYear()||b.getFullYear()!==a.getFullYear()?'numeric':undefined})}
+function rel(k){const cur=key(monday(new Date()));if(k===cur)return'This week';if(k===addDays(cur,7))return'Next week';if(k===addDays(cur,-7))return'Last week';return''}
+function cellText(c){if(!c)return'';if(c.k==='off')return'Off';if(c.k==='leave')return'Leave';return t12(c.s)+'–'+t12(c.e)}
+function totals(r){let h=0,n=0;const per={};for(const[i,row]of Object.entries(r?.shifts||{})){for(const c of Object.values(row||{})){if(c&&c.k==='shift'){const x=hrs(c.s,c.e);h+=x;n++;per[i]=(per[i]||0)+x}}}return{h,n,per}}
+const hasShifts=r=>r&&Object.values(r.shifts||{}).some(x=>Object.keys(x||{}).length);
+
+/* ---------- render ---------- */
+const VIEWS=['roster','all','staff','settings'];
+function render(){
+  const signedIn=!!me||!!viewToken;
+  $('v-login').classList.toggle('hide',signedIn);
+  $('nav').classList.toggle('hide',!signedIn);$('navPad').classList.toggle('hide',signedIn);
+  document.querySelectorAll('.mgr').forEach(e=>e.classList.toggle('hide',!canEdit));
+  document.querySelectorAll('.viewer').forEach(e=>e.classList.toggle('hide',canEdit));
+  for(const v of VIEWS)$('v-'+v).classList.toggle('hide',!signedIn||view!==v);
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  $('wk').classList.toggle('hide',!signedIn||view!=='roster');
+  if(!signedIn)return;
+  $('wlbl').textContent=rel(wk)||weekLabel(wk);$('wlbl').title=weekLabel(wk);
+  if(view==='roster')renderGrid();if(view==='all')renderAll();if(view==='staff')renderStaff();if(view==='settings')renderSettings();
+}
+function statusChip(r){if(!r)return['No roster yet',''];if(!canEdit)return['Published','pub'];
+  if(r.status==='published')return['Published '+fmtD(new Date(r.publishedAt),{day:'numeric',month:'short'}),'pub'];if(r.status==='changed')return['Changed since sent','chg'];return['Draft','']}
+function renderGrid(){
+  const r=visibleWeek(wk);const [st,cl]=statusChip(r);
+  $('status').textContent=st;$('status').className='chip '+cl;
+  const tot=totals(r);$('sum').textContent=(rel(wk)?weekLabel(wk)+' · ':'')+(r?tot.n+' shifts · '+fh(tot.h):'');
+  if(!canEdit&&!r){$('gridWrap').innerHTML='<div class="empty">This week\'s roster hasn\'t been published yet.</div>';return}
+  if(!team().length&&canEdit){$('gridWrap').innerHTML='<div class="empty">Add your team first.<br><br><a class="btn pri" href="#staff">Add staff</a></div>';return}
+  const mine=!canEdit&&$('mine').value;
+  const people=rosterStaff(r).filter(s=>!mine||s.id===mine);
+  const head='<thead><tr><th class="who">Staff</th>'+DAYS.map((d,i)=>{const k=addDays(wk,i);return`<th class="${k===TODAY?'today':''}">${d} ${parse(k).getDate()}</th>`}).join('')+'<th class="num">Hours</th></tr></thead>';
+  const body=people.map(s=>{const row=r?.shifts?.[s.id]||{};return`<tr><th class="who"><b>${esc(s.name)}</b><small>${esc(s.role||'')}</small></th>`+DAYS.map((d,i)=>{const c=row[i];const cls=!c?'e':c.k==='shift'?'s':c.k==='leave'?'l':'o';
+    const inner=!c?(canEdit?'+':''):`<span class="t">${esc(cellText(c))}</span>${c.st?`<span class="st">${esc(c.st)}</span>`:''}${c.n?`<span class="st">${esc(c.n)}</span>`:''}`;
+    return`<td class="c">${canEdit?`<button class="cell ${cls}" data-s="${esc(s.id)}" data-d="${i}" aria-label="${esc(s.name)} ${d}">${inner}</button>`:`<div class="cell ${cls}">${inner}</div>`}</td>`}).join('')+`<td class="num">${fh(tot.per[s.id]||0)}</td></tr>`}).join('');
+  const foot='<tfoot><tr><td class="who">On shift</td>'+DAYS.map((d,i)=>{let n=0;for(const s of people){const c=r?.shifts?.[s.id]?.[i];if(c&&c.k==='shift')n++}return`<td>${n}</td>`}).join('')+`<td class="num">${fh(people.reduce((a,s)=>a+(tot.per[s.id]||0),0))}</td></tr></tfoot>`;
+  $('gridWrap').innerHTML=`<table class="grid">${head}<tbody>${body}</tbody>${foot}</table>`;
+}
+function renderAll(){
+  const ks=Object.keys(rosters).filter(k=>visibleWeek(k)).sort().reverse();
+  const cur=key(monday(new Date()));
+  if(!ks.length){$('allList').innerHTML='<div class="empty">No rosters yet. '+(canEdit?'Open the Roster tab to start this week.':'')+'</div>';return}
+  const grp=[['Upcoming',ks.filter(k=>k>cur)],['This week',ks.filter(k=>k===cur)],['Past',ks.filter(k=>k<cur)]];
+  $('allList').innerHTML=grp.filter(g=>g[1].length).map(([t,list])=>`<h2 class="cond">${t}</h2><div class="list">`+list.map(k=>{const r=visibleWeek(k);const[st,cl]=statusChip(r);const x=totals(r);
+    return`<button class="wrow" data-wk="${esc(k)}"><span><span class="cond">${esc(weekLabel(k))}</span>${rel(k)?` <span class="note">${rel(k)}</span>`:''}</span><span style="display:flex;gap:10px;align-items:center"><span class="note">${x.n} shifts · ${fh(x.h)}</span><span class="chip ${cl}">${esc(st)}</span></span></button>`}).join('')+'</div>').join('');
+}
+function renderStaff(){
+  const all=Object.values(staff).sort((a,b)=>(!!a.archived-!!b.archived)||sortS(a,b));
+  $('sBody').innerHTML=all.length?all.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.role||'')}</td><td>${esc(s.email||'')}</td><td>${esc(s.phone||'')}</td><td>${s.archived?'<span class="chip">Not rostered</span>':'<span class="chip pub">Active</span>'}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap"><button data-ed="${esc(s.id)}">Edit</button><button data-ar="${esc(s.id)}" class="ghost">${s.archived?'Restore':'Remove from roster'}</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="note">No staff yet. Add your first team member above.</td></tr>';
+}
+async function renderSettings(){
+  $('link').value=linkUrl;
+  $('mailState').textContent=mailOn?'Email sending is on. Publish & send emails each person their shifts and the full roster.':'Email sending is not set up on the server yet, so Publish & send opens your own email app instead. See the README to turn it on.';
+  try{const us=await api('GET','/api/users');$('uList').innerHTML=us.map(u=>`<div class="wrow" style="cursor:default"><span><b>${esc(u.name)}</b> <span class="note">${esc(u.email)}</span></span>${u.id===me.id?'<span class="chip">You</span>':`<button data-du="${u.id}" class="ghost">Remove</button>`}</div>`).join('')}catch(e){}
+}
+
+/* ---------- shift editor ---------- */
+let kind='shift';
+function setKind(k){kind=k;document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('shiftBits').classList.toggle('hide',k!=='shift')}
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button type="button" data-p="${i}">${p.l} <span class="note">${t12(p.s)}–${t12(p.e)}</span></button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRESETS[b.dataset.p];$('tS').value=p.s;$('tE').value=p.e};
+$('kind').onclick=e=>{const b=e.target.closest('[data-k]');if(b)setKind(b.dataset.k)};
+function openShift(sid,d){
+  edit={sid,d:+d};const c=rosters[wk]?.shifts?.[sid]?.[d];
+  $('dsWho').textContent=staff[sid].name;$('dsDay').textContent=fmtD(parse(addDays(wk,+d)),{weekday:'long',day:'numeric',month:'long'});
+  setKind(c?.k||'shift');$('tS').value=c?.s||'';$('tE').value=c?.e||'';$('tSt').value=c?.st||'';$('tN').value=c?.n||'';
+  $('also').innerHTML=DAYS.map((x,i)=>i===+d?'':`<label><input type="checkbox" value="${i}">${x}</label>`).join('');
+  $('dShift').showModal();
+}
+function ensure(k){if(!rosters[k])rosters[k]={week:k,status:'draft',shifts:{}};return rosters[k]}
+$('fShift').onsubmit=e=>{
+  e.preventDefault();
+  let c={k:kind};if(kind==='shift'){if(!$('tS').value||!$('tE').value){toast('Pick a start and finish time');return}c.s=$('tS').value;c.e=$('tE').value;if($('tSt').value.trim())c.st=$('tSt').value.trim()}
+  if($('tN').value.trim())c.n=$('tN').value.trim();
+  const r=ensure(wk);const row=r.shifts[edit.sid]=r.shifts[edit.sid]||{};
+  [edit.d,...[...document.querySelectorAll('#also input:checked')].map(x=>+x.value)].forEach(i=>row[i]={...c});
+  saveRoster(wk);$('dShift').close();render();
+};
+$('dsClear').onclick=()=>{const r=rosters[wk];if(r?.shifts?.[edit.sid]){delete r.shifts[edit.sid][edit.d];saveRoster(wk)}$('dShift').close();render()};
+$('dsCancel').onclick=()=>$('dShift').close();
+
+/* ---------- publish & send ---------- */
+$('publish').onclick=()=>{
+  const r=rosters[wk];if(!hasShifts(r)){toast('Add some shifts first');return}
+  const people=rosterStaff(r);const withEmail=people.filter(s=>s.email);const missing=people.filter(s=>!s.email).map(s=>s.name);
+  $('sendWk').textContent=weekLabel(wk);
+  $('sendWho').textContent=(mailOn?`Each of the ${withEmail.length} staff with an email address gets their own shifts and the full roster.`:`Email sending isn't set up on the server, so you'll get a ready email to send from your own app.`)+(missing.length?' No email address for: '+missing.join(', ')+'.':'');
+  $('sendGo').textContent=mailOn?'Publish and email everyone':'Publish';
+  $('sendAsk').classList.remove('hide');$('sendDone').classList.add('hide');$('sendGo').disabled=false;
+  $('dSend').showModal();
+};
+async function doPublish(send){
+  $('sendGo').disabled=true;$('sendGo').textContent=send&&mailOn?'Sending…':'Publishing…';
+  try{
+    await q['r'+wk];
+    const res=await api('POST','/api/rosters/'+wk+'/publish',{send});
+    rosters[wk]=res.roster;
+    const lines=[];
+    if(res.sent.length)lines.push(`<b>Emailed ${res.sent.length} staff.</b>`);else lines.push('<b>Roster published.</b>');
+    if(res.failed.length)lines.push('Could not email: '+esc(res.failed.join(', '))+'. Check their addresses.');
+    if(res.noEmail.length)lines.push('No email address for: '+esc(res.noEmail.join(', '))+'. Send them the message below.');
+    $('sendRes').innerHTML=lines.map(l=>`<span>${l}</span>`).join('');
+    $('sendMsg').value=res.text;
+    $('mailAll').href='mailto:?bcc='+encodeURIComponent(res.emails.join(','))+'&subject='+encodeURIComponent('Kitchen roster: '+weekLabel(wk))+'&body='+encodeURIComponent(res.text);
+    $('mailAll').textContent=res.sent.length?'Open in my email app as well':'Email everyone from my email app';
+    $('mailAll').classList.toggle('pri',!res.sent.length);
+    $('sendAsk').classList.add('hide');$('sendDone').classList.remove('hide');render();
+  }catch(e){fail(e);$('sendGo').disabled=false;$('sendGo').textContent='Try again'}
+}
+$('sendGo').onclick=()=>doPublish(true);
+$('pubOnly').onclick=()=>doPublish(false);
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('Select the text and copy it')}}
+$('copyMsg').onclick=()=>copy($('sendMsg').value,'Message copied');
+$('sendClose').onclick=()=>$('dSend').close();
+
+/* ---------- week actions ---------- */
+function confirmTap(b,label,fn){if(!b.dataset.sure){b.dataset.sure=1;const old=b.textContent;b.textContent=label;setTimeout(()=>{delete b.dataset.sure;b.textContent=old},3000);return}delete b.dataset.sure;fn()}
+$('copyPrev').onclick=()=>{const p=rosters[addDays(wk,-7)];if(!p){toast('No roster for last week');return}
+  const go=()=>{const r=ensure(wk);r.shifts={};for(const s of team()){if(p.shifts?.[s.id])r.shifts[s.id]=JSON.parse(JSON.stringify(p.shifts[s.id]))}$('copyPrev').textContent='Copy last week';saveRoster(wk);render();toast('Copied last week')};
+  if(hasShifts(rosters[wk]))confirmTap($('copyPrev'),'Tap again to replace',go);else go()};
+$('clearWk').onclick=()=>{if(!rosters[wk])return;confirmTap($('clearWk'),'Tap again to clear',()=>{$('clearWk').textContent='Clear week';delete rosters[wk];queue('r'+wk,()=>api('DELETE','/api/rosters/'+wk));render();toast('Week cleared')})};
+$('gridWrap').onclick=e=>{const b=e.target.closest('button.cell');if(b&&canEdit)openShift(b.dataset.s,b.dataset.d)};
+$('allList').onclick=e=>{const b=e.target.closest('[data-wk]');if(b){wk=b.dataset.wk;location.hash='roster'}};
+$('prev').onclick=()=>{wk=addDays(wk,-7);render()};$('next').onclick=()=>{wk=addDays(wk,7);render()};$('today').onclick=()=>{wk=key(monday(new Date()));render()};
+$('mine').onchange=()=>{try{localStorage.setItem('kr-me',$('mine').value)}catch(e){}render()};
+
+/* ---------- staff ---------- */
+let sEdit=null;
+function resetForm(){sEdit=null;$('sForm').reset();$('sSave').textContent='Add staff member';$('sCancel').classList.add('hide')}
+$('sForm').onsubmit=e=>{e.preventDefault();const name=$('sName').value.trim();if(!name)return;
+  const s=sEdit?{...staff[sEdit]}:{id:uid(),order:Object.keys(staff).length};
+  Object.assign(s,{name,role:$('sRole').value.trim(),email:$('sEmail').value.trim(),phone:$('sPhone').value.trim()});
+  saveStaff(s);toast(sEdit?'Saved':'Added '+name);resetForm();render()};
+$('sCancel').onclick=resetForm;
+$('sBody').onclick=e=>{const ed=e.target.closest('[data-ed]'),ar=e.target.closest('[data-ar]');
+  if(ed){const s=staff[ed.dataset.ed];sEdit=s.id;$('sName').value=s.name;$('sRole').value=s.role||'';$('sEmail').value=s.email||'';$('sPhone').value=s.phone||'';$('sSave').textContent='Save changes';$('sCancel').classList.remove('hide');$('sName').focus()}
+  if(ar){saveStaff({...staff[ar.dataset.ar],archived:!staff[ar.dataset.ar].archived});render()}};
+
+/* ---------- settings ---------- */
+$('copyLink').onclick=()=>copy(linkUrl,'Link copied');
+$('newLink').onclick=()=>confirmTap($('newLink'),'Tap again: the old link stops working',async()=>{$('newLink').textContent='Make new link';try{const r=await api('POST','/api/view-token');linkUrl=r.viewLink;render();toast('New link made')}catch(e){fail(e)}});
+$('uForm').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/users',{name:$('uName').value,email:$('uEmail').value,password:$('uPw').value});$('uForm').reset();toast('Manager added');render()}catch(x){fail(x)}};
+$('uList').onclick=e=>{const b=e.target.closest('[data-du]');if(b)confirmTap(b,'Tap again to remove',async()=>{try{await api('DELETE','/api/users/'+b.dataset.du);render()}catch(x){fail(x)}})};
+$('pForm').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/password',{password:$('pPw').value});$('pForm').reset();toast('Password changed')}catch(x){fail(x)}};
+$('logout').onclick=async()=>{await api('POST','/api/logout').catch(()=>{});me=null;staff={};rosters={};showLogin(false)};
+
+/* ---------- sign in ---------- */
+let setupMode=false;
+function showLogin(setup){setupMode=setup;$('lTitle').textContent=setup?'Create the first manager account':'Sign in';
+  $('lNote').textContent=setup?'This is the first time the app has run. Create your account, then add the chef manager from Settings.':"Manager sign-in. Staff don't need an account.";
+  $('lNameWrap').classList.toggle('hide',!setup);$('lBtn').textContent=setup?'Create account':'Sign in';$('lPw').autocomplete=setup?'new-password':'current-password';render()}
+$('fLogin').onsubmit=async e=>{e.preventDefault();$('lErr').textContent='';
+  try{await api('POST',setupMode?'/api/setup':'/api/login',{name:$('lName').value,email:$('lEmail').value,password:$('lPw').value});$('lPw').value='';await boot()}catch(x){$('lErr').textContent=x.message}};
+
+/* ---------- routing & boot ---------- */
+function route(){const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'roster';if(!canEdit&&(view==='staff'||view==='settings'))view='roster';render()}
+addEventListener('hashchange',route);
+function fillMine(){let v=$('mine').value;if(!v){try{v=localStorage.getItem('kr-me')||''}catch(e){}}$('mine').innerHTML='<option value="">Everyone</option>'+team().map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');$('mine').value=staff[v]?v:''}
+function load(st){staff={};st.staff.forEach(s=>staff[s.id]=s);rosters={};st.rosters.forEach(r=>rosters[r.week]=r)}
+async function boot(){
+  try{
+    if(viewToken){const st=await api('GET','/api/public/'+encodeURIComponent(viewToken));$('kitchen').textContent=st.kitchen;load(st);fillMine();route();return}
+    const m=await api('GET','/api/me');$('kitchen').textContent=m.kitchen;mailOn=m.mail;me=m.user;
+    if(!me){showLogin(m.setup);return}
+    const st=await api('GET','/api/state');load(st);linkUrl=st.viewLink;banner('');route();
+  }catch(e){banner(e.message)}
+}
+boot();
+}
+</script>
+</body></html>
