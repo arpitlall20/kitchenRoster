@@ -1,0 +1,37 @@
+# One-click deploy on Render (https://render.com). The disk keeps the database between deploys.
+services:
+  - type: web
+    name: kitchen-roster
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: roster-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Australia/Brisbane
+      - key: DB_PATH
+        value: /var/data/roster.db
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: KITCHEN_NAME
+        value: Raymont Kitchen
+      - key: APP_URL
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
